@@ -296,7 +296,10 @@ Prometheus／Grafana／Jenkins／告警触发器 → 提取事件字段 → 分�
 - 出错、停了的卡片上加「马上拉起」（只有带了网址报到的接力流程才有）和「我修好了」。点马上拉起：告警中心调它的网址，卡片上多一行谁几点点的，这个按钮收起。点我修好了：出错次数清零（以后再坏 3 次还会提醒），卡片标题变灰，两个可点的按钮收起，链接按钮留着。
 - 回调走发卡片那个应用已有的卡片回调流程，在它的互斥分支里加一个：条件是 `$.webhook-trigger-1.body.event.action.value.k` 等于自己的标记；分支里先「同步回调」回 `{"toast":{"type":"success","content":"收到，正在处理"}}`，再用 HTTP 把 `act`、`job`、`card`（卡片编号）、`msg`（`body.event.context.open_message_id`）、`who`（`body.event.operator.open_id`）转给告警中心。这是新版回调的请求体，旧版的字段在最外层，先看那条流程现有分支怎么取再照抄。
 - 告警中心发卡片时，把这张卡片的内容按编号存进数据存储的「卡片」键（只留最近 20 张），按钮 `value` 带编号；点回来时照存的原样重画，改掉被点的那一块，交给流程末尾一个「更新卡片」节点按消息 ID 改。卡片 `config` 带 `update_multi: true`。几件事合在一张卡片里时，只改被点的那块。
-- 卡片 1.0 的按钮带 `value` 就会回调。`type: primary` 在现在的飞书里只有蓝边、里面不填色，要实心蓝底用 `primary_filled`，1.0 也认。`note` 元素里写 `<at id=点的人的 open_id></at>` 显示成那个人。
+- 同一天下午整套改成卡片 JSON 2.0（`schema: "2.0"`，正文放 `body.elements`）。标题区写流程名和所在项目，按状态换颜色和图标（出错红、停了和没跑成橙、修好变绿），不挂状态标签。正文第一块是浅色底的「为什么」，有人处理过就紧跟一条谁几点做了什么，时间和自动拉起次数是带图标的小字，出错原文放折叠面板。几件事合一张时，每件事一个带描边的 `interactive_container`，不用分割线一路平铺。（实测，网页版飞书真发真点）
+- 2.0 的按钮一律写 `behaviors`：回调用 `{type: callback, value}`，跳转用 `{type: open_url, default_url}`。`default` 按钮只有边框；要灰底的次按钮，用 `interactive_container`（`background_style: grey-100`、圆角 6px、内边距 `4px 12px`、`behaviors` 照按钮写），里面套一个 `width: auto` 的分栏放带图标的 markdown，图标才和字一起居中，高度和 `primary_filled` 对齐。跳转放成一行 markdown 链接 `<link icon='图标' url='网址'>文字</link>`。（实测，2026-12-02）
+- 显示点的人：markdown 里写 `<person id='点的人的 open_id' show_name=true show_avatar=true style='normal'></person>`，出来头像加名字。1.0 卡片的 `type: primary` 只有蓝边，实心要 `primary_filled`。（实测）
+- 换卡片画法时，「卡片」键里存的旧卡片要一起删掉：按钮点回来是照存的内容用新画法重画，旧格式会画成半张。删掉后点旧卡片只做事、不改卡片。（2026-12-02 照这样做的）
 - 测试：用一条假流程 ID 先报 `ok`（拉起网址填告警中心自己的网址，它收到空请求只记一条「无效请求」，没有别的副作用），再连报 3 次 `fail`，卡片就带两个按钮发出来；点完把假流程的「报到/」键删掉。
 
 验证办法：调试告警中心跑 `check`、`ok`、乱填 `type`；连续 3 次 `fail` 走提醒分支时，把发消息节点临时改成私聊自己，试完写回草稿逐节点比；告警中心发布后调试看门一次，确认真调到线上的告警中心并回 `ok`。
