@@ -298,6 +298,8 @@ Prometheus／Grafana／Jenkins／告警触发器 → 提取事件字段 → 分�
 - 告警中心发卡片时，把这张卡片的内容按编号存进数据存储的「卡片」键（只留最近 20 张），按钮 `value` 带编号；点回来时照存的原样重画，改掉被点的那一块，交给流程末尾一个「更新卡片」节点按消息 ID 改。卡片 `config` 带 `update_multi: true`。几件事合在一张卡片里时，只改被点的那块。
 - 同一天下午整套改成卡片 JSON 2.0（`schema: "2.0"`，正文放 `body.elements`）。标题区写流程名和所在项目，按状态换颜色和图标（出错红、停了和没跑成橙、修好变绿），不挂状态标签。正文第一块是浅色底的「为什么」，有人处理过就紧跟一条谁几点做了什么，时间和自动拉起次数是带图标的小字，出错原文放折叠面板。几件事合一张时，每件事一个带描边的 `interactive_container`，不用分割线一路平铺。（实测，网页版飞书真发真点）
 - 2.0 的按钮一律写 `behaviors`：回调用 `{type: callback, value}`，跳转用 `{type: open_url, default_url}`。`default` 按钮只有边框；要灰底的次按钮，用 `interactive_container`（`background_style: grey-100`、圆角 6px、内边距 `4px 12px`、`behaviors` 照按钮写），里面套一个 `width: auto` 的分栏放带图标的 markdown，图标才和字一起居中，高度和 `primary_filled` 对齐。跳转放成一行 markdown 链接 `<link icon='图标' url='网址'>文字</link>`。（实测，2026-12-02）
+- 两个按钮一排时，分栏用 `flex_mode: none` 加两栏 `width: weighted`、`weight: 1`。`flex_mode: bisect` 在卡片搭建工具的手机视图里看着是平分的，到电脑版飞书上分栏变成按内容宽度，按钮缩成字那么宽挤在左边。（实测，2026-12-02，电脑网页版飞书真发）
+- 出错原文这类要原样显示的字，用 `div` 加 `plain_text`（`text_color: grey`、`text_size: notation`），不用 markdown：markdown 要先把下划线、星号转成全角才不被当格式，转完 `request_id` 会显示成两道横线。灰底按钮里的字反过来要用 markdown，`div` 的 `plain_text` 在手机上比按钮的字大一号。（实测，2026-12-02）
 - 显示点的人：markdown 里写 `<person id='点的人的 open_id' show_name=true show_avatar=true style='normal'></person>`，出来头像加名字。1.0 卡片的 `type: primary` 只有蓝边，实心要 `primary_filled`。（实测）
 - 换卡片画法时，「卡片」键里存的旧卡片要一起删掉：按钮点回来是照存的内容用新画法重画，旧格式会画成半张。删掉后点旧卡片只做事、不改卡片。（2026-12-02 照这样做的）
 - 测试：用一条假流程 ID 先报 `ok`（拉起网址填告警中心自己的网址，它收到空请求只记一条「无效请求」，没有别的副作用），再连报 3 次 `fail`，卡片就带两个按钮发出来；点完把假流程的「报到/」键删掉。
