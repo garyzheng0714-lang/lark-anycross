@@ -265,6 +265,7 @@ variable.pageToken
 
   发消息的节点从老告警流程的草稿里整个读出来，原样放进去（凭证和群都在里面），这样校验就能全部通过。
 - HTTP 节点的请求体在 `parameters.raw_body.value.content`，是分字段的对象 `{type: "object", value: {字段: {type: "string", value: …}}}`，不是一段 JSON 字符串；数字字段写 `{type: "number", value: 10}`。字段值可以写成引用 `{type: "spel", value: {node_tree: {t: "json_path", path: "$.script-1.result.job"}, expression: "_(\"$.script-1.result.job\")"}}`。照抄一个 HTTP 节点换新 ID 时，`errorHandler` 里带节点 ID 的 `id`（如 `http-client-1.error_handler.default`）也跟着换。（实测，2026-11-15：一条转发流程这样写，调试时对方收到了各个字段）
+- HTTP 节点请求体里的字段还能套：对象写 `{type: "object", value: {键: …}}`，数组写 `{type: "array", value: [{type: "object", value: {…}}]}`，里面的值照样能写成引用。但对象的键发出去时被按字（Unicode 码位）重新排了序，原来「连续不正常、原因、怎么办」发出去成了「原因、怎么办、连续不正常」；要保住顺序就写成数组套数组 `{type: "array", value: [{type: "array", value: [{type: "string", value: "连续不正常"}, 引用]}, …]}`，对方收到的顺序和写的一样。（实测，2026-12-03：同一个节点前后两种写法各调试一次，看收到的卡片）
 - 出错处理「重试，还失败…」：`errorHandler.defaultStrategy` 是 `{action: "retry", retryFallbackAction: "ignore"}`；`retryFallbackAction` 换成 `terminate` 校验也能过（只校验过，没实测重试用完以后的样子）。
 - 往已有流程里插一个节点：`steps` 加节点，`structure` 对应位置加 `{id, type: "normal", subSteps: null}`。插进分支里，就找到那条路径（如 `branch-1.default`）往它的 `subSteps` 里放。流程中途有「结束」节点的，要在结束前面也插一份，不然走那条路就到不了末尾。（实测，2026-11-15：13 条已有流程这样加，读回只多新节点和 `structure`，校验 0 错；发布后线上和草稿一致，启用状态没变）
 - 删数据存储里的一个键：`DELETE /api/ud/project/<项目ID>/datastorage/dataitem/delete`，体 `{dataset_id, key, keys: [key]}`，回 `code 0`，读回只少了这一个键（实测，2026-11-15；`key` 和 `keys` 哪个起作用没分开试）。界面上删要点，接口不用。
