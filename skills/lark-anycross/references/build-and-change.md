@@ -107,7 +107,7 @@
 - 退出调试时弹「当前调试结果未保存」。要留证据就点「保存本条记录」，未保存的平台不留。含手机号这类个人信息的调试结果就不要存。（实测）
 - 多维表格自动化：没点「保存并启用」就不生效。离开时弹「放弃修改工作流？内容尚未发布」，说明没上线。（实测）
 - 用 `lark-cli base +workflow-update` 改多维表格自动化是整份替换，平台会顺手改掉几处。改完一定 `+workflow-get` 读回，和改前逐项比。（实测，2026-11-12）
-  - 「修改记录时」触发器读出来没有 `trigger_control_list`，意思是批量操作不触发。整份发回去时不带这一项，平台会补成 `pasteUpdate`、`automationBatchUpdate`、`appendImport`、`openAPIBatchUpdate` 四种都触发，行为就变了。要保持原样，显式传 `[]`，读回来又是没有这一项。
+  - 记录类触发器的 `trigger_control_list` 列的是不触发的场景：界面上写着以下场景不会触发流程，四个勾对应大批量复制粘贴 `pasteUpdate`、工作流大批量更新数据 `automationBatchUpdate`、定时从其他数据源同步 `syncUpdate`、Open API 批量更新 `openAPIBatchUpdate`。读出来没有这一项就是 `[]`，批量粘贴、导入也会一条条触发。整份发回去时不带这一项，平台会补成 `pasteUpdate`、`automationBatchUpdate`、`appendImport`、`openAPIBatchUpdate`，变成批量不触发。要保持原样就显式传原值。发短信、发邮件这类流程建议四个都排除：另一个流程逐条改记录、接口单条新建照样触发。（实测，2026-12-06：界面文字；排除四项后延迟两分钟自动勾选照常发出初筛邮件。之前这里把意思写反了）
   - HTTP 步骤里界面留下的空请求头（`key` 是空的）会被拒，报 `800004006 headers[0].key must be non-empty string`。删掉这一行就行，它本来就不发。
   - GET 请求的 `body_type` 会被改成 `none`（原来是 `raw` 加 `{}`）。被调的流程只读网址参数就没影响，读请求体的要先查。
   - `--json @文件` 只认当前目录、`/tmp` 和 `~/files` 下的文件，`-`、`@-` 都不行。文件在别处就写 `--json "$(cat 文件)"`。
