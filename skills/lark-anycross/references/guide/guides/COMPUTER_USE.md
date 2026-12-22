@@ -173,6 +173,7 @@ variable.pageToken
    - 用到项目配置的地方写成 `$.config.<配置名>`，用正则 `\$\.config\.([A-Za-z0-9_\u4e00-\u9fa5]+)` 找。项目里有哪些配置：`POST /webapi/project/variable`，体 `{projectID}`，带 `x-csrf-token`，读 `data.variableNames`。`data.variableGroups[].variables` 是 JSON 字符串，里面有值，可能是密钥，别输出。
    - 已发布版本接口返回的 `referencedVariables` 是对象，多数是 `{}`，不是数组。
    - 流程页左侧工具栏「配置」侧栏里每项配置旁的「已引用」「未引用」，说的是当前打开的这条流程有没有用它，不是整个项目。单独的「项目配置」页不显示引用情况，配置接口也不返回。要看整个项目谁在用，按上面的正则扫各条流程的线上版本。（实测，2026-11-14：同一项目里老流程全是「已引用」，换成连接器的新流程全是「未引用」）
+   - 删除已迁移到应用凭证的旧配置时，先核对项目中所有工作流的线上定义和草稿，包括表达式里的 `$.config.<名>` 和表达式树的 `project_var`。实测节点已无引用，发布快照 `referencedVariables` 仍含配置值，不能仅凭快照判断依赖，也不要打印快照。获授权后，从 `variableNames` 和每个配置组的 `variables` 中移除指定项。保留配置组，把组内数组重新转成 JSON 字符串，最后一项移除后用 `[]`。将 `projectID`、`variableNames`、`variableGroups` 提交给 `POST /webapi/project/variable/update`。回读确认其余配置、线上版本和草稿未变，再用独立凭证验证只读操作。（实测，2026-12-22）
    - 比草稿和线上：两边 `steps` 按 `id` 排序，`operation` 只留 `connectorId`、`operationId`，转成键名排序的 JSON 再比。235 条里有 14 条不一样。
 
 整理方法（写操作，2026-11-11 实测；先拿用户同意）：
