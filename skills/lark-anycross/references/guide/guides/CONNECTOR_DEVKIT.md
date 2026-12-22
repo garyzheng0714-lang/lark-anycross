@@ -308,7 +308,7 @@
 
 （实测：用测试环境的令牌调正式环境，回 401）
 
-**调试台里的「凭证」下拉看不到认证测试数据**，界面上要再建一张测试凭证。但用接口批量试跑时，可以直接把测试数据的 key 当 `authKey` 传给 `…/actions/<操作ID>/test`，不用再填一遍密码。（实测）
+**调试台的测试凭证和认证页的测试数据分开管理。** 这里的客户端凭证认证曾实测可把认证测试数据的编号传给操作试跑的 `authKey`。API Key 认证下也见过无权限，分辨方法见本节后面的 API Key 认证。
 
 **同一个对方系统再建一个连接器，可以直接用已经发布的认证。**
 
@@ -356,7 +356,8 @@
 - 「业务接口」测通时，界面上的响应状态码可能显示 0，看「Body」页签里的返回才准。
 - 建完认证后，页面会跳到一个用草稿 ID 拼的地址，显示「认证不存在或已被删除」。换成连接器 ID 打开 `…/connector-v2/<连接器ID>/authentication/<认证ID>` 就好。「认证与授权」页也一样：草稿 ID 的地址会显示过时的「未发布」，用连接器 ID 重开再勾。
 - 发布认证后，回「认证与授权」点「编辑」，勾上它，点「保存」。
-- 批量试跑照 §7：`GET /webapi/devkit/auth_drafts/<认证ID>/connections` 列出测试数据，状态是 `connected` 的那条，拿它的 `id` 当 `authKey`。打印时只看键名，别把 `rawInput` 里的密钥打出来。
+- 批量试跑前先分清凭证来源。认证页的测试数据来自 `GET /webapi/devkit/auth_drafts/<认证ID>/connections`。实测有一例认证测试成功、发布并勾选后，用它的编号试跑操作仍返回 `15100001` 无权限。改在操作调试台建测试凭证，读 `GET /webapi/devkit/connector_drafts/<连接器草稿ID>/connections` 的 `list`，核对认证、名称和 `state=connected`，用该条的 `id` 作 `authKey` 后，三项只读操作均成功。换正式应用凭证编号再测，三项也都成功。不要打印凭证对象、请求体或 HTTP 日志。（实测，2026-12-22）
+- 对方要求把密钥放在 JSON 正文时，令牌插件可从 `ctx.authInput.apiKey` 取值，写到 `req.body` 对应字段再返回请求。若原正文是字符串，先解析，改完再转回字符串。操作模板里不放密钥。用同一只读操作对照，有凭证时核对业务成功码和实际数据，无凭证时确认业务失败。（实测，2026-12-22）
 - API Key 认证的草稿接口是 `GET` / `PUT /webapi/v2/api_key_auth/authentication_drafts/<认证ID>`，整个对象改完 `PUT` 回去。表单在 `inputPresent`（字符串化的 JSON）和 `inputSchema` 里；令牌插件是 `extensions[0].sourceCode`。（实测，2026-11-16）
   - 表单默认有 `apiKey`、`baseURL`（输入框）、`proxyGroup` 三格。`baseURL` 可以照 OAuth2 认证改成「正式环境 / 测试环境」单选，`inputSchema` 里同时加 `enum` 和 `required`。
   - 对方给的令牌常常连着 `Bearer ` 一起发，使用的人会整串贴进来。插件里先 `String(ctx.authInput.apiKey || '').trim().replace(/^Bearer\s+/i, '')` 再加 `Bearer `，带不带前缀都能用。

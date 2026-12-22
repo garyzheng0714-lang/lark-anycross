@@ -291,6 +291,7 @@ variable.pageToken
   - 实测：订单增量每轮取到约 40 条，只写进 31～36 条，每轮漏 3～7 条。全量的一页 200 条里，151 条写了 1 次、34 条写了 2～5 次、15 条一次没写；那天整次全量 7.1 万条漏了约 6900 条。
   - 并行循环里要重试，别靠流程变量。改用节点自己的「出错重试」，或者改成串行循环。改完数一数「取到几条、写进几条」，用节点日志对。
 - 数据存储的「键」可以填表达式（引用上游的输出），校验能通过。
+- 数据存储按前缀模糊查值时，第一页的 `page_cursor` 要省略或传 `null`。实测传空字符串会报 `18105 pageCursor is illegal`，改传 `null` 后成功，空结果为 `result: []`。获取所有键接受空字符串，两种操作的首页参数有差别。翻页传上次的 `next_page_cursor`。（2026-12-22）
 - 数据存储「设置值」的 `kv_pairs` 可以整个写成一个引用，指向脚本返回的数组 `[{key, value, value_type: "string"}, …]`，一步写多个键。「获取所有键」（参数 `{dataset_id, page_size, include_value: true}`）出参是 `{result: [{key, value, value_type}], next_page_cursor, warning}`，集合是空的时 `result` 是 `[]`。「获取值」取一个还没写过的键，回 `{result: "{}", warning: "key_not_exist", value_type: "string"}`，节点算成功。（实测，2026-11-15）
 - 子流程（实测，2026-11-12，校验通过并在界面上核对过）：
   - 异步调用子流程：连接器 `7205886702128300033`，操作 `7205886702472757276`，界面显示「异步调用子流程」。参数 `{flow_id: <本流程ID>, sub_flow_id: {type: "subFlow", value: <子流程ID>}, flow_input: {type: "object", value: {}}}`，不用填超时。同步调用是操作 `7205886702433632258`，要多填 `limit_time`（秒）。
